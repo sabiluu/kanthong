@@ -1,3 +1,7 @@
+<p align="center">
+  <img src="./public/brand/kanthong-logo.png" alt="Kanthong — Satu catatan uang untuk seluruh keluarga." width="420" />
+</p>
+
 # Kanthong — Aplikasi Keuangan Keluarga
 
 > **Satu catatan uang untuk seluruh keluarga.**

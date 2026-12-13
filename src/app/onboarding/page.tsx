@@ -1,5 +1,5 @@
 import { redirect } from "next/navigation";
-import { LogOut, Wallet } from "lucide-react";
+import { LogOut } from "lucide-react";
 import { getActiveFamilyContext } from "@/features/family/queries";
 import { OnboardingCards } from "@/features/family/components/onboarding-cards";
 import { signOutAction } from "@/features/family/actions";
@@ -13,11 +13,16 @@ export default async function OnboardingPage() {
     <main className="flex min-h-dvh flex-col items-center justify-center bg-[#FAFAF7] px-4 py-8">
       <div className="w-full max-w-md space-y-6">
         <div className="flex items-center justify-between">
-          <div className="flex items-center gap-2">
-            <div className="flex h-10 w-10 items-center justify-center rounded-2xl bg-[#15803D] text-white">
-              <Wallet className="h-5 w-5" />
-            </div>
-            <span className="text-lg font-extrabold text-[#1C1917]">Kanthong</span>
+          <div className="flex items-center gap-2.5">
+            {/* eslint-disable-next-line @next/next/no-img-element */}
+            <img
+              src="/brand/kanthong-icon.png"
+              alt="Logo Kanthong"
+              className="h-10 w-10 rounded-2xl shadow-2xs"
+            />
+            <span className="text-lg font-extrabold text-[#104C2E]">
+              Kanthong
+            </span>
           </div>
           <form action={signOutAction}>
             <button

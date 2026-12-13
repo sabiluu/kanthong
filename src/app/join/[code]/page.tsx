@@ -1,5 +1,5 @@
 import Link from "next/link";
-import { Wallet, AlertCircle } from "lucide-react";
+import { AlertCircle } from "lucide-react";
 import { createClient } from "@/lib/supabase/server";
 import { JoinFamilyCard } from "@/features/family/components/join-family-card";
 
@@ -41,11 +41,13 @@ export default async function JoinFamilyPage({
   return (
     <main className="flex min-h-dvh flex-col items-center justify-center bg-[#FAFAF7] px-4 py-8">
       <div className="w-full max-w-md space-y-6">
-        <div className="flex items-center justify-center gap-2.5">
-          <div className="flex h-11 w-11 items-center justify-center rounded-2xl bg-[#15803D] text-white">
-            <Wallet className="h-5 w-5" />
-          </div>
-          <span className="text-xl font-extrabold text-[#1C1917]">Kanthong</span>
+        <div className="flex justify-center">
+          {/* eslint-disable-next-line @next/next/no-img-element */}
+          <img
+            src="/brand/kanthong-logo.png"
+            alt="Kanthong — Satu catatan uang untuk seluruh keluarga."
+            className="h-20 w-auto max-w-[260px] object-contain"
+          />
         </div>
 
         {!preview ? (

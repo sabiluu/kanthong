@@ -1,4 +1,3 @@
-import { Wallet } from "lucide-react";
 import { LoginForm } from "@/features/auth/components/login-form";
 
 async function isGoogleProviderEnabled(): Promise<boolean> {
@@ -38,15 +37,15 @@ export default async function LoginPage({
     <main className="flex min-h-dvh flex-col items-center justify-center bg-[#FAFAF7] px-4 py-8">
       <div className="w-full max-w-md space-y-6">
         <div className="flex flex-col items-center text-center">
-          <div className="mb-3 flex h-16 w-16 items-center justify-center rounded-3xl bg-[#15803D] text-white shadow-md shadow-[#15803D]/20">
-            <Wallet className="h-8 w-8" />
-          </div>
-          <h1 className="text-2xl font-extrabold tracking-tight text-[#1C1917]">
-            Kanthong
+          {/* eslint-disable-next-line @next/next/no-img-element */}
+          <img
+            src="/brand/kanthong-logo.png"
+            alt="Kanthong — Satu catatan uang untuk seluruh keluarga."
+            className="h-24 w-auto max-w-[300px] object-contain"
+          />
+          <h1 className="sr-only">
+            Kanthong — Satu catatan uang untuk seluruh keluarga.
           </h1>
-          <p className="mt-1 text-sm text-[#57534E]">
-            Satu catatan uang untuk seluruh keluarga.
-          </p>
         </div>
 
         <section className="rounded-3xl border border-[#E7E5DF] bg-white p-6 shadow-xs">
