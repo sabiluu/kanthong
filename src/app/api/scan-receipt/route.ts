@@ -1,14 +1,18 @@
 import { NextResponse } from "next/server";
 import { generateText, Output } from "ai";
+import { createGoogle } from "@ai-sdk/google";
 import { metric } from "@vercel/functions";
 import { createClient } from "@/lib/supabase/server";
 import { createAdminClient } from "@/lib/supabase/admin";
 import {
   ReceiptExtractionSchema,
   buildReceiptCrossCheck,
+  type ReceiptExtraction,
 } from "@/lib/ai/receipt-schema";
 import { getTodayWIB } from "@/lib/utils/format";
 import type { Category } from "@/types/database";
+
+export const maxDuration = 60;
 
 const ALLOWED_TYPES: Record<string, string> = {
   "image/webp": "webp",
@@ -17,11 +21,123 @@ const ALLOWED_TYPES: Record<string, string> = {
 };
 
 const MAX_BYTES = 4 * 1024 * 1024;
-const DEFAULT_PRIMARY_MODEL = "anthropic/claude-sonnet-5.5";
-const FALLBACK_MODELS = [
+
+// Jalur 1 (Gratis tanpa kartu kredit): Google AI Studio Gemini Free Tier
+const DEFAULT_GEMINI_MODELS = [
+  "gemini-2.5-flash",
+  "gemini-flash-latest",
+  "gemini-2.5-flash-lite",
+];
+
+// Jalur 2 (Opsional): Vercel AI Gateway (membutuhkan kredit / verifikasi pembayaran)
+const DEFAULT_GATEWAY_MODEL = "anthropic/claude-sonnet-5.5";
+const GATEWAY_FALLBACK_MODELS = [
   "google/gemini-3.8-flash",
   "anthropic/claude-haiku-5.5",
 ];
+
+const RECEIPT_INSTRUCTIONS =
+  "Kamu adalah asisten pencatatan keuangan rumah tangga Indonesia yang sangat teliti membaca struk kasir (Indomaret, Alfamart, supermarket, SPBU, restoran), nota tulisan tangan warung/pasar/toko bangunan, tagihan listrik/PDAM, serta tangkapan layar bukti bayar QRIS, e-wallet (GoPay, OVO, DANA, ShopeePay), atau transfer bank.\n" +
+  "Aturan wajib:\n" +
+  "1. Semua angka dalam Rupiah bulat (tanpa desimal, tanpa titik pemisah). Contoh: Rp87.500 -> 87500.\n" +
+  "2. 'total' adalah total akhir yang benar-benar dibayar pelanggan (setelah diskon, pajak/PPN, dan biaya layanan).\n" +
+  "3. Jika angka tidak terbaca atau foto buram, setel total = null atau tingkat_keyakinan = 'rendah' dan jelaskan di alasan_ragu. Jangan mengarang angka.\n" +
+  "4. Untuk kategori_saran dan kategori per item, WAJIB pilih persis dari daftar kategori keluarga yang diberikan.\n" +
+  "5. Contoh pemetaan: apotek/obat -> Kesehatan, SPBU/Pertalite/Pertamax/parkir/tol -> Transport & Bensin, bahan masakan/sayur/minyak/beras -> Belanja Dapur, sabun/deterjen/tisu -> Rumah Tangga, PLN/token -> Listrik, PDAM -> Air/PDAM.";
+
+async function runReceiptExtraction(params: {
+  todayWIB: string;
+  categoryNames: string[];
+  mediaType: string;
+  bytes: Uint8Array;
+}): Promise<{
+  extraction: ReceiptExtraction;
+  modelUsed: string;
+  provider: "gemini_direct" | "vercel_ai_gateway";
+}> {
+  const userMessageText =
+    `Tanggal hari ini (WIB): ${params.todayWIB}.\n` +
+    `Daftar kategori pengeluaran keluarga yang tersedia: ${params.categoryNames.join(", ")}.\n` +
+    "Baca gambar nota/bukti transaksi ini dan ekstrak datanya sesuai skema JSON.";
+
+  const messages = [
+    {
+      role: "user" as const,
+      content: [
+        { type: "text" as const, text: userMessageText },
+        {
+          type: "file" as const,
+          mediaType: params.mediaType,
+          data: params.bytes,
+        },
+      ],
+    },
+  ];
+
+  const geminiApiKey =
+    process.env.GEMINI_API_KEY?.trim() ||
+    process.env.GOOGLE_GENERATIVE_AI_API_KEY?.trim();
+
+  if (geminiApiKey) {
+    const google = createGoogle({ apiKey: geminiApiKey });
+    const configuredModel = process.env.GEMINI_MODEL?.trim();
+    const candidates = configuredModel
+      ? Array.from(new Set([configuredModel, ...DEFAULT_GEMINI_MODELS]))
+      : DEFAULT_GEMINI_MODELS;
+
+    let lastError: unknown = null;
+    for (const modelId of candidates) {
+      try {
+        const result = await generateText({
+          model: google(modelId),
+          instructions: RECEIPT_INSTRUCTIONS,
+          output: Output.object({
+            schema: ReceiptExtractionSchema,
+          }),
+          messages,
+        });
+
+        return {
+          extraction: result.output,
+          modelUsed: result.response?.modelId || modelId,
+          provider: "gemini_direct",
+        };
+      } catch (err) {
+        lastError = err;
+        const msg = err instanceof Error ? err.message : String(err);
+        console.error(`[scan-receipt] Gemini model ${modelId} failed:`, msg);
+        // Jangan ulangi jika API key tidak valid
+        if (/api[_\s]?key|invalid.*key|permission_denied|unauthorized/i.test(msg)) {
+          throw err;
+        }
+      }
+    }
+
+    throw lastError ?? new Error("Semua model Gemini gagal merespons.");
+  }
+
+  const primaryModel = process.env.AI_GATEWAY_MODEL || DEFAULT_GATEWAY_MODEL;
+  const aiResult = await generateText({
+    model: primaryModel,
+    instructions: RECEIPT_INSTRUCTIONS,
+    output: Output.object({
+      schema: ReceiptExtractionSchema,
+    }),
+    messages,
+    providerOptions: {
+      gateway: {
+        models: GATEWAY_FALLBACK_MODELS,
+        tags: ["kanthong", "scan-receipt"],
+      },
+    },
+  });
+
+  return {
+    extraction: aiResult.output,
+    modelUsed: aiResult.response?.modelId || primaryModel,
+    provider: "vercel_ai_gateway",
+  };
+}
 
 export async function POST(request: Request) {
   const startedAt = performance.now();
@@ -117,7 +233,6 @@ export async function POST(request: Request) {
 
     // Unggah foto ke private Storage bucket secara paralel dengan pembacaan AI
     const admin = createAdminClient();
-    const primaryModel = process.env.AI_GATEWAY_MODEL || DEFAULT_PRIMARY_MODEL;
 
     const uploadPromise = admin.storage
       .from("receipts")
@@ -126,44 +241,11 @@ export async function POST(request: Request) {
         upsert: false,
       });
 
-    const aiPromise = generateText({
-      model: primaryModel,
-      instructions:
-        "Kamu adalah asisten pencatatan keuangan rumah tangga Indonesia yang sangat teliti membaca struk kasir (Indomaret, Alfamart, supermarket, SPBU, restoran), nota tulisan tangan warung/pasar/toko bangunan, tagihan listrik/PDAM, serta tangkapan layar bukti bayar QRIS, e-wallet (GoPay, OVO, DANA, ShopeePay), atau transfer bank.\n" +
-        "Aturan wajib:\n" +
-        "1. Semua angka dalam Rupiah bulat (tanpa desimal, tanpa titik pemisah). Contoh: Rp87.500 -> 87500.\n" +
-        "2. 'total' adalah total akhir yang benar-benar dibayar pelanggan (setelah diskon, pajak/PPN, dan biaya layanan).\n" +
-        "3. Jika angka tidak terbaca atau foto buram, setel total = null atau tingkat_keyakinan = 'rendah' dan jelaskan di alasan_ragu. Jangan mengarang angka.\n" +
-        "4. Untuk kategori_saran dan kategori per item, WAJIB pilih persis dari daftar kategori keluarga yang diberikan.\n" +
-        "5. Contoh pemetaan: apotek/obat -> Kesehatan, SPBU/Pertalite/Pertamax/parkir/tol -> Transport & Bensin, bahan masakan/sayur/minyak/beras -> Belanja Dapur, sabun/deterjen/tisu -> Rumah Tangga, PLN/token -> Listrik, PDAM -> Air/PDAM.",
-      output: Output.object({
-        schema: ReceiptExtractionSchema,
-      }),
-      messages: [
-        {
-          role: "user",
-          content: [
-            {
-              type: "text",
-              text:
-                `Tanggal hari ini (WIB): ${todayWIB}.\n` +
-                `Daftar kategori pengeluaran keluarga yang tersedia: ${categoryNames.join(", ")}.\n` +
-                "Baca gambar nota/bukti transaksi ini dan ekstrak datanya sesuai skema JSON.",
-            },
-            {
-              type: "file",
-              mediaType: file.type,
-              data: bytes,
-            },
-          ],
-        },
-      ],
-      providerOptions: {
-        gateway: {
-          models: FALLBACK_MODELS,
-          tags: ["kanthong", "scan-receipt"],
-        },
-      },
+    const aiPromise = runReceiptExtraction({
+      todayWIB,
+      categoryNames,
+      mediaType: file.type,
+      bytes,
     });
 
     const [uploadResult, aiResult] = await Promise.all([
@@ -177,9 +259,8 @@ export async function POST(request: Request) {
       throw new Error(`Upload foto gagal: ${uploadResult.error.message}`);
     }
 
-    const extraction = aiResult.output;
+    const { extraction, modelUsed, provider } = aiResult;
     const crossCheck = buildReceiptCrossCheck(extraction, expenseCategories);
-    const modelUsed = aiResult.response?.modelId || primaryModel;
     const scanStatus =
       extraction.foto_tidak_terbaca || extraction.total === null
         ? "failed"
@@ -200,8 +281,12 @@ export async function POST(request: Request) {
     metric("kanthong.ai.scan_receipt", 1, {
       outcome: scanStatus,
       confidence: extraction.tingkat_keyakinan,
+      provider,
     });
-    metric("kanthong.ai.scan_receipt_ms", latencyMs, { outcome: scanStatus });
+    metric("kanthong.ai.scan_receipt_ms", latencyMs, {
+      outcome: scanStatus,
+      provider,
+    });
 
     return NextResponse.json({
       storagePath,
@@ -214,21 +299,30 @@ export async function POST(request: Request) {
     });
   } catch (err) {
     const latencyMs = Math.round(performance.now() - startedAt);
+    console.error("[scan-receipt] failed:", err);
     metric("kanthong.ai.scan_receipt", 1, { outcome: "error" });
     metric("kanthong.ai.scan_receipt_ms", latencyMs, { outcome: "error" });
 
     const message =
       err instanceof Error ? err.message : "Gagal membaca nota dengan AI.";
-    const isAuthError =
-      /unauthorized|authentication|api key|credit|oidc/i.test(message);
+    const isRateLimit =
+      /429|resource_exhausted|rate[\s_-]?limit|too many requests|quota/i.test(
+        message
+      );
+    const isAuthOrCreditError =
+      /unauthorized|authentication|api[\s_-]?key|credit|insufficient_funds|customer_verification|oidc|permission_denied|401|402|403/i.test(
+        message
+      );
 
     return NextResponse.json(
       {
-        error: isAuthError
-          ? "Layanan AI Gateway belum terotentikasi atau kredit habis. Pastikan deployment terhubung ke Vercel AI Gateway."
-          : "Gagal membaca nota. Pastikan foto cukup jelas dan coba lagi, atau catat manual.",
+        error: isRateLimit
+          ? "Batas permintaan AI sementara tercapai. Tunggu sekitar 1 menit lalu coba lagi, atau catat manual."
+          : isAuthOrCreditError
+            ? "Layanan AI belum aktif. Pastikan GEMINI_API_KEY (gratis dari Google AI Studio) sudah dipasang di Environment Variables Vercel, atau aktifkan kredit Vercel AI Gateway."
+            : "Gagal membaca nota. Pastikan foto cukup jelas dan coba lagi, atau catat manual.",
       },
-      { status: isAuthError ? 503 : 500 }
+      { status: isRateLimit ? 429 : isAuthOrCreditError ? 503 : 500 }
     );
   }
 }

@@ -35,6 +35,7 @@
   },
   "homepage": "https://github.com/sabiluu/kanthong#readme",
   "dependencies": {
+    "@ai-sdk/google": "^4.0.139",
     "@supabase/ssr": "^0.12.7",
     "@supabase/supabase-js": "^2.120.0",
     "@vercel/functions": "^4.0.0",
