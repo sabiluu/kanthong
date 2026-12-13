@@ -6,7 +6,6 @@ import {
   Camera,
   Lock,
   Delete,
-  Calendar,
   Loader2,
   Check,
   ChevronDown,
@@ -439,15 +438,13 @@ export function QuickEntrySheet({
           {/* Baris Detail Opsional (Tanggal, Catatan, Foto Struk, Pribadi) */}
           <div className="rounded-2xl border border-[#E7E5DF] bg-white p-3">
             <div className="flex flex-wrap items-center gap-2">
-              <label className="relative flex items-center gap-1.5 rounded-xl bg-[#FAFAF7] px-3 py-2 text-xs font-semibold text-[#1C1917] ring-1 ring-[#E7E5DF]">
-                <Calendar className="h-3.5 w-3.5 text-[#15803D]" />
-                <input
-                  type="date"
-                  value={tanggal}
-                  onChange={(e) => setTanggal(e.target.value)}
-                  className="bg-transparent text-xs font-semibold outline-none"
-                />
-              </label>
+              <input
+                type="date"
+                aria-label="Tanggal transaksi"
+                value={tanggal}
+                onChange={(e) => setTanggal(e.target.value)}
+                className="cursor-pointer rounded-xl bg-[#FAFAF7] px-3 py-2 text-xs font-semibold text-[#1C1917] ring-1 ring-[#E7E5DF] outline-none focus:ring-[#15803D]"
+              />
 
               <input
                 ref={fileInputRef}
