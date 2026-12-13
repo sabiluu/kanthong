@@ -21,5 +21,3 @@ yarn-debug.log*
 .DS_Store
 *.tsbuildinfo
 next-env.d.ts
-
-.env*
