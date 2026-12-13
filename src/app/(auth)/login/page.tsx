@@ -1,12 +1,38 @@
 import { Wallet } from "lucide-react";
 import { LoginForm } from "@/features/auth/components/login-form";
 
+async function isGoogleProviderEnabled(): Promise<boolean> {
+  const url = process.env.NEXT_PUBLIC_SUPABASE_URL;
+  const anonKey =
+    process.env.NEXT_PUBLIC_SUPABASE_ANON_KEY ||
+    process.env.NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY;
+
+  if (!url || !anonKey) return false;
+
+  try {
+    const res = await fetch(`${url}/auth/v1/settings`, {
+      headers: { apikey: anonKey },
+      next: { revalidate: 60 },
+    });
+    if (!res.ok) return false;
+    const data = (await res.json()) as {
+      external?: { google?: boolean };
+    };
+    return Boolean(data.external?.google);
+  } catch {
+    return false;
+  }
+}
+
 export default async function LoginPage({
   searchParams,
 }: {
   searchParams: Promise<{ next?: string; error?: string }>;
 }) {
-  const params = await searchParams;
+  const [params, googleEnabled] = await Promise.all([
+    searchParams,
+    isGoogleProviderEnabled(),
+  ]);
 
   return (
     <main className="flex min-h-dvh flex-col items-center justify-center bg-[#FAFAF7] px-4 py-8">
@@ -24,18 +50,16 @@ export default async function LoginPage({
         </div>
 
         <section className="rounded-3xl border border-[#E7E5DF] bg-white p-6 shadow-xs">
-          <h2 className="mb-1 text-lg font-bold text-[#1C1917]">
-            Masuk ke Kanthong
-          </h2>
-          <p className="mb-5 text-sm text-[#57534E]">
-            Gunakan akun Google atau email untuk mulai mencatat keuangan keluarga.
-          </p>
-          <LoginForm nextPath={params.next} initialError={params.error} />
+          <LoginForm
+            nextPath={params.next}
+            initialError={params.error}
+            googleEnabled={googleEnabled}
+          />
         </section>
 
         <p className="px-4 text-center text-xs leading-relaxed text-[#57534E]">
-          Data keluarga Anda tersimpan aman dan hanya bisa diakses oleh anggota
-          grup keluarga yang sama.
+          Data keluarga Anda tersimpan aman dengan Row Level Security dan hanya
+          bisa diakses oleh anggota grup keluarga yang sama.
         </p>
       </div>
     </main>
