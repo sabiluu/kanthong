@@ -23,6 +23,7 @@ export async function createTransactionAction(input: {
   catatan?: string | null;
   fotoStrukPath?: string | null;
   pribadi?: boolean;
+  sumberInput?: "manual" | "voice";
   clientMutationId?: string;
 }): Promise<ActionResult<{ id: string }>> {
   const startedAt = performance.now();
@@ -54,7 +55,7 @@ export async function createTransactionAction(input: {
       catatan: d.catatan || null,
       foto_struk_path: d.fotoStrukPath || null,
       pribadi: d.pribadi,
-      sumber_input: "manual",
+      sumber_input: input.sumberInput === "voice" ? "voice" : "manual",
       client_mutation_id: d.clientMutationId ?? null,
     })
     .select("id")

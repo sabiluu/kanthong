@@ -5,6 +5,7 @@ import {
   X,
   Pencil,
   Trash2,
+  Copy,
   Lock,
   Image as ImageIcon,
   History,
@@ -66,6 +67,7 @@ function TransactionDetailContent({
   activeTx: TransactionRow;
 }) {
   const [editing, setEditing] = useState(false);
+  const [duplicating, setDuplicating] = useState(false);
   const [receiptUrl, setReceiptUrl] = useState<string | null>(null);
   const [loadingReceipt, setLoadingReceipt] = useState(false);
   const [auditLogs, setAuditLogs] = useState<TransactionAuditLog[] | null>(null);
@@ -89,6 +91,20 @@ function TransactionDetailContent({
         categories={categories}
         usageCount={usageCount}
         editingTransaction={activeTx}
+      />
+    );
+  }
+
+  if (duplicating) {
+    return (
+      <QuickEntrySheet
+        open
+        onClose={() => setDuplicating(false)}
+        onSaved={onClose}
+        familyId={familyId}
+        categories={categories}
+        usageCount={usageCount}
+        duplicateFrom={activeTx}
       />
     );
   }
@@ -322,58 +338,71 @@ function TransactionDetailContent({
           )}
         </div>
 
-        {/* Tombol Edit & Hapus */}
-        {canModify && (
-          <div className="mt-5 space-y-2">
-            {confirmDelete ? (
-              <div className="rounded-2xl border border-[#FECACA] bg-[#FEE2E2]/60 p-3.5">
-                <p className="text-xs font-semibold text-[#991B1B]">
-                  Yakin hapus transaksi ini? Riwayat penghapusan tetap dicatat.
-                </p>
-                <div className="mt-2.5 grid grid-cols-2 gap-2">
+        {/* Tombol Salin, Edit & Hapus */}
+        <div className="mt-5 space-y-2.5">
+          {!hidden && !confirmDelete && (
+            <button
+              type="button"
+              onClick={() => setDuplicating(true)}
+              className="flex min-h-11 w-full items-center justify-center gap-2 rounded-2xl border border-[#15803D]/30 bg-[#DCFCE7]/50 text-sm font-bold text-[#15803D] hover:bg-[#DCFCE7]"
+            >
+              <Copy className="h-4 w-4" />
+              <span>Salin Transaksi untuk Hari Ini</span>
+            </button>
+          )}
+
+          {canModify && (
+            <>
+              {confirmDelete ? (
+                <div className="rounded-2xl border border-[#FECACA] bg-[#FEE2E2]/60 p-3.5">
+                  <p className="text-xs font-semibold text-[#991B1B]">
+                    Yakin hapus transaksi ini? Riwayat penghapusan tetap dicatat.
+                  </p>
+                  <div className="mt-2.5 grid grid-cols-2 gap-2">
+                    <button
+                      type="button"
+                      onClick={() => setConfirmDelete(false)}
+                      className="min-h-10 rounded-xl bg-white text-xs font-bold text-[#1C1917]"
+                    >
+                      Batal
+                    </button>
+                    <button
+                      type="button"
+                      onClick={handleDelete}
+                      disabled={isPending}
+                      className="flex min-h-10 items-center justify-center gap-1.5 rounded-xl bg-[#DC2626] text-xs font-bold text-white"
+                    >
+                      {isPending ? (
+                        <Loader2 className="h-3.5 w-3.5 animate-spin" />
+                      ) : (
+                        <span>Ya, Hapus</span>
+                      )}
+                    </button>
+                  </div>
+                </div>
+              ) : (
+                <div className="grid grid-cols-2 gap-2.5">
                   <button
                     type="button"
-                    onClick={() => setConfirmDelete(false)}
-                    className="min-h-10 rounded-xl bg-white text-xs font-bold text-[#1C1917]"
+                    onClick={() => setEditing(true)}
+                    className="flex min-h-12 items-center justify-center gap-2 rounded-2xl border border-[#E7E5DF] bg-[#FAFAF7] text-sm font-bold text-[#1C1917] hover:bg-[#F2F1EB]"
                   >
-                    Batal
+                    <Pencil className="h-4 w-4" />
+                    <span>Edit</span>
                   </button>
                   <button
                     type="button"
-                    onClick={handleDelete}
-                    disabled={isPending}
-                    className="flex min-h-10 items-center justify-center gap-1.5 rounded-xl bg-[#DC2626] text-xs font-bold text-white"
+                    onClick={() => setConfirmDelete(true)}
+                    className="flex min-h-12 items-center justify-center gap-2 rounded-2xl border border-[#FECACA] bg-[#FEE2E2]/50 text-sm font-bold text-[#DC2626] hover:bg-[#FEE2E2]"
                   >
-                    {isPending ? (
-                      <Loader2 className="h-3.5 w-3.5 animate-spin" />
-                    ) : (
-                      <span>Ya, Hapus</span>
-                    )}
+                    <Trash2 className="h-4 w-4" />
+                    <span>Hapus</span>
                   </button>
                 </div>
-              </div>
-            ) : (
-              <div className="grid grid-cols-2 gap-2.5">
-                <button
-                  type="button"
-                  onClick={() => setEditing(true)}
-                  className="flex min-h-12 items-center justify-center gap-2 rounded-2xl border border-[#E7E5DF] bg-[#FAFAF7] text-sm font-bold text-[#1C1917] hover:bg-[#F2F1EB]"
-                >
-                  <Pencil className="h-4 w-4" />
-                  <span>Edit</span>
-                </button>
-                <button
-                  type="button"
-                  onClick={() => setConfirmDelete(true)}
-                  className="flex min-h-12 items-center justify-center gap-2 rounded-2xl border border-[#FECACA] bg-[#FEE2E2]/50 text-sm font-bold text-[#DC2626] hover:bg-[#FEE2E2]"
-                >
-                  <Trash2 className="h-4 w-4" />
-                  <span>Hapus</span>
-                </button>
-              </div>
-            )}
-          </div>
-        )}
+              )}
+            </>
+          )}
+        </div>
       </div>
     </div>
   );

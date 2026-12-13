@@ -108,3 +108,19 @@ export interface BudgetRow {
   notified_100_at: string | null;
   created_at: string;
 }
+
+export type RecurringFrequency = "harian" | "mingguan" | "bulanan" | "tahunan";
+
+export interface RecurringTransactionRow {
+  id: string;
+  family_id: string;
+  user_id: string;
+  jenis: TransactionType;
+  nominal: number;
+  category_id: string;
+  catatan: string | null;
+  frekuensi: RecurringFrequency;
+  tanggal_berikutnya: string;
+  aktif: boolean;
+  created_at: string;
+}

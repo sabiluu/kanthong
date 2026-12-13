@@ -1,7 +1,15 @@
 "use client";
 
+import Link from "next/link";
 import { useMemo, useState } from "react";
-import { Search, SlidersHorizontal, Lock, Image as ImageIcon, X } from "lucide-react";
+import {
+  Search,
+  SlidersHorizontal,
+  Lock,
+  Image as ImageIcon,
+  X,
+  Repeat,
+} from "lucide-react";
 import { getCategoryIcon } from "@/lib/utils/category-icons";
 import { formatRupiah, formatTanggalRelatif } from "@/lib/utils/format";
 import { TransactionDetailModal } from "@/features/transactions/components/transaction-detail-modal";
@@ -116,14 +124,23 @@ export function TransactionListClient({
 
   return (
     <div className="space-y-4">
-      <div>
-        <h1 className="text-xl font-extrabold text-[#1C1917]">
-          Semua Transaksi
-        </h1>
-        <p className="text-xs text-[#57534E]">
-          Cari catatan atau saring berdasarkan anggota, kategori, jenis, dan
-          tanggal.
-        </p>
+      <div className="flex items-start justify-between gap-3">
+        <div>
+          <h1 className="text-xl font-extrabold text-[#1C1917]">
+            Semua Transaksi
+          </h1>
+          <p className="text-xs text-[#57534E]">
+            Cari catatan atau saring berdasarkan anggota, kategori, jenis, dan
+            tanggal.
+          </p>
+        </div>
+        <Link
+          href="/rutin"
+          className="inline-flex min-h-10 shrink-0 items-center gap-1.5 rounded-2xl border border-[#15803D]/30 bg-[#DCFCE7]/70 px-3 py-2 text-xs font-extrabold text-[#15803D] transition hover:bg-[#DCFCE7]"
+        >
+          <Repeat className="h-3.5 w-3.5" />
+          <span>Jadwal Rutin</span>
+        </Link>
       </div>
 
       {/* Search & Filter Toggle */}

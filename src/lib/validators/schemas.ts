@@ -72,3 +72,19 @@ export const budgetSchema = z.object({
     .positive("Batas anggaran harus lebih dari Rp0.")
     .max(999_999_999_999, "Batas anggaran terlalu besar."),
 });
+
+export const recurringTransactionSchema = z.object({
+  familyId: z.string().uuid(),
+  jenis: z.enum(["masuk", "keluar"]),
+  nominal: z
+    .number()
+    .int("Nominal harus berupa Rupiah bulat.")
+    .positive("Nominal harus lebih dari Rp0.")
+    .max(999_999_999_999, "Nominal terlalu besar."),
+  categoryId: z.string().uuid("Pilih kategori terlebih dahulu."),
+  catatan: z.string().trim().max(280, "Catatan maksimal 280 karakter").optional().nullable(),
+  frekuensi: z.enum(["harian", "mingguan", "bulanan", "tahunan"]),
+  tanggalBerikutnya: z
+    .string()
+    .regex(/^\d{4}-\d{2}-\d{2}$/, "Format tanggal tidak valid."),
+});

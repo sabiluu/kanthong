@@ -12,6 +12,9 @@ import {
   ChevronUp,
   Image as ImageIcon,
   AlertCircle,
+  Mic,
+  MicOff,
+  Wand2,
 } from "lucide-react";
 import {
   createTransactionAction,
@@ -20,12 +23,32 @@ import {
 import { useOfflineSync } from "@/components/pwa/offline-sync-provider";
 import { getCategoryIcon } from "@/lib/utils/category-icons";
 import { compressReceiptImage } from "@/lib/utils/image-compress";
+import { parseQuickIndonesianText } from "@/lib/utils/quick-text-parser";
 import {
   formatRupiah,
   getTodayWIB,
   parseDigitsToNominal,
 } from "@/lib/utils/format";
 import type { Category, TransactionRow, TransactionType } from "@/types/database";
+
+interface SpeechRecognitionAlternativeLike {
+  transcript: string;
+}
+
+interface SpeechRecognitionEventLike {
+  results: ArrayLike<ArrayLike<SpeechRecognitionAlternativeLike>>;
+}
+
+interface SpeechRecognitionInstanceLike {
+  lang: string;
+  interimResults: boolean;
+  maxAlternatives: number;
+  onresult: ((event: SpeechRecognitionEventLike) => void) | null;
+  onerror: (() => void) | null;
+  onend: (() => void) | null;
+  start: () => void;
+  stop: () => void;
+}
 
 interface QuickEntrySheetProps {
   open: boolean;
@@ -34,6 +57,7 @@ interface QuickEntrySheetProps {
   categories: Category[];
   usageCount: Record<string, number>;
   editingTransaction?: TransactionRow | null;
+  duplicateFrom?: TransactionRow | null;
   onSaved?: () => void;
 }
 
@@ -51,28 +75,26 @@ export function QuickEntrySheet({
   categories,
   usageCount,
   editingTransaction,
+  duplicateFrom,
   onSaved,
 }: QuickEntrySheetProps) {
   const isEditing = Boolean(editingTransaction);
+  const seedTx = editingTransaction ?? duplicateFrom ?? null;
 
   const [jenis, setJenis] = useState<TransactionType>(
-    editingTransaction?.jenis ?? "keluar"
+    seedTx?.jenis ?? "keluar"
   );
   const [digits, setDigits] = useState<string>(
-    editingTransaction ? String(editingTransaction.nominal) : ""
+    seedTx ? String(seedTx.nominal) : ""
   );
   const [categoryId, setCategoryId] = useState<string>(
-    editingTransaction?.category_id ?? ""
+    seedTx?.category_id ?? ""
   );
   const [tanggal, setTanggal] = useState<string>(
     editingTransaction?.tanggal ?? getTodayWIB()
   );
-  const [catatan, setCatatan] = useState<string>(
-    editingTransaction?.catatan ?? ""
-  );
-  const [pribadi, setPribadi] = useState<boolean>(
-    editingTransaction?.pribadi ?? false
-  );
+  const [catatan, setCatatan] = useState<string>(seedTx?.catatan ?? "");
+  const [pribadi, setPribadi] = useState<boolean>(seedTx?.pribadi ?? false);
   const [fotoStrukPath, setFotoStrukPath] = useState<string | null>(
     editingTransaction?.foto_struk_path ?? null
   );
@@ -82,11 +104,16 @@ export function QuickEntrySheet({
   const { isOnline, enqueueOfflineTransaction } = useOfflineSync();
   const [showAllCategories, setShowAllCategories] = useState(false);
   const [showOptionalDetails, setShowOptionalDetails] = useState(
-    Boolean(editingTransaction?.catatan || editingTransaction?.pribadi)
+    Boolean(seedTx?.catatan || seedTx?.pribadi)
   );
+  const [quickText, setQuickText] = useState("");
+  const [quickFeedback, setQuickFeedback] = useState<string | null>(null);
+  const [isListening, setIsListening] = useState(false);
+  const [sumberInput, setSumberInput] = useState<"manual" | "voice">("manual");
   const [error, setError] = useState<string | null>(null);
   const [isPending, startTransition] = useTransition();
   const fileInputRef = useRef<HTMLInputElement | null>(null);
+  const speechRef = useRef<SpeechRecognitionInstanceLike | null>(null);
 
   const sortedCategories = useMemo(() => {
     return categories
@@ -129,6 +156,83 @@ export function QuickEntrySheet({
     setError(null);
     const next = Math.min(nominal + delta, 999_999_999_999);
     setDigits(String(next));
+  }
+
+  function applyQuickText(raw: string, fromVoice = false) {
+    const trimmed = raw.trim();
+    if (!trimmed) return;
+    setError(null);
+    const parsed = parseQuickIndonesianText(trimmed, categories);
+    setJenis(parsed.jenis);
+    if (parsed.nominal > 0) {
+      setDigits(String(parsed.nominal));
+    }
+    if (parsed.categoryId) {
+      setCategoryId(parsed.categoryId);
+    }
+    if (parsed.catatan) {
+      setCatatan(parsed.catatan);
+      setShowOptionalDetails(true);
+    }
+    if (fromVoice) {
+      setSumberInput("voice");
+    }
+    const parts: string[] = [];
+    if (parsed.categoryName) parts.push(parsed.categoryName);
+    if (parsed.nominal > 0) parts.push(formatRupiah(parsed.nominal));
+    setQuickFeedback(
+      parts.length > 0
+        ? `Terdeteksi: ${parts.join(" · ")} — cek lalu tekan Simpan.`
+        : "Teks masuk ke catatan. Silakan isi nominal di keypad."
+    );
+  }
+
+  function handleVoiceToggle() {
+    if (isListening && speechRef.current) {
+      speechRef.current.stop();
+      setIsListening(false);
+      return;
+    }
+
+    const win = window as unknown as {
+      SpeechRecognition?: new () => SpeechRecognitionInstanceLike;
+      webkitSpeechRecognition?: new () => SpeechRecognitionInstanceLike;
+    };
+    const RecognitionCtor =
+      win.SpeechRecognition ?? win.webkitSpeechRecognition;
+
+    if (!RecognitionCtor) {
+      setError(
+        "Browser ini belum mendukung input suara. Anda tetap bisa mengetik cepat seperti \"beli sayur 35rb\"."
+      );
+      return;
+    }
+
+    setError(null);
+    setQuickFeedback(null);
+    const recognition = new RecognitionCtor();
+    recognition.lang = "id-ID";
+    recognition.interimResults = false;
+    recognition.maxAlternatives = 1;
+
+    recognition.onresult = (event) => {
+      const transcript = event.results[0]?.[0]?.transcript ?? "";
+      if (transcript) {
+        setQuickText(transcript);
+        applyQuickText(transcript, true);
+      }
+    };
+    recognition.onerror = () => {
+      setIsListening(false);
+      setError("Suara tidak tertangkap. Coba ucapkan lagi lebih jelas.");
+    };
+    recognition.onend = () => {
+      setIsListening(false);
+    };
+
+    speechRef.current = recognition;
+    setIsListening(true);
+    recognition.start();
   }
 
   async function handlePhotoChange(e: React.ChangeEvent<HTMLInputElement>) {
@@ -242,6 +346,7 @@ export function QuickEntrySheet({
                 catatan: catatan.trim() || null,
                 fotoStrukPath,
                 pribadi,
+                sumberInput,
                 clientMutationId: mutationId,
               });
 
@@ -336,6 +441,62 @@ export function QuickEntrySheet({
             <div className="flex items-center gap-2 rounded-2xl border border-[#FECACA] bg-[#FEE2E2] px-3.5 py-2.5 text-sm text-[#991B1B]">
               <AlertCircle className="h-4 w-4 shrink-0" />
               <span>{error}</span>
+            </div>
+          )}
+
+          {/* Input Cepat Suara / Teks Bebas (PRD 6.2 & Tahap 4) */}
+          {!isEditing && (
+            <div className="rounded-2xl border border-[#E7E5DF] bg-white p-2.5">
+              <div className="flex items-center gap-1.5">
+                <button
+                  type="button"
+                  onClick={handleVoiceToggle}
+                  title={isListening ? "Hentikan suara" : "Bicara untuk catat cepat"}
+                  className={`flex h-9 w-9 shrink-0 items-center justify-center rounded-xl transition ${
+                    isListening
+                      ? "animate-pulse bg-[#DC2626] text-white"
+                      : "bg-[#DCFCE7] text-[#15803D] hover:bg-[#BBF7D0]"
+                  }`}
+                >
+                  {isListening ? (
+                    <MicOff className="h-4 w-4" />
+                  ) : (
+                    <Mic className="h-4 w-4" />
+                  )}
+                </button>
+                <input
+                  type="text"
+                  value={quickText}
+                  onChange={(e) => setQuickText(e.target.value)}
+                  onKeyDown={(e) => {
+                    if (e.key === "Enter") {
+                      e.preventDefault();
+                      applyQuickText(quickText, false);
+                    }
+                  }}
+                  placeholder={
+                    isListening
+                      ? "Mendengarkan... ucapkan mis. beli sayur 35rb"
+                      : 'Teks/suara cepat: "beli sayur 35rb"'
+                  }
+                  className="min-h-9 flex-1 bg-transparent px-1 text-xs font-medium text-[#1C1917] outline-none placeholder:text-[#A8A29E]"
+                />
+                {quickText.trim().length > 0 && (
+                  <button
+                    type="button"
+                    onClick={() => applyQuickText(quickText, false)}
+                    className="inline-flex h-8 shrink-0 items-center gap-1 rounded-xl bg-[#15803D] px-2.5 text-[11px] font-bold text-white hover:bg-[#166534]"
+                  >
+                    <Wand2 className="h-3 w-3" />
+                    <span>Isi</span>
+                  </button>
+                )}
+              </div>
+              {quickFeedback && (
+                <p className="mt-1.5 rounded-lg bg-[#DCFCE7]/60 px-2.5 py-1 text-[11px] font-semibold text-[#166534]">
+                  {quickFeedback}
+                </p>
+              )}
             </div>
           )}
 

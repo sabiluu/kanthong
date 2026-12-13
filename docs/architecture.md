@@ -10,10 +10,10 @@ flowchart TD
     Offline["IndexedDB Offline Queue (Dexie.js) & Service Worker"]
     Proxy["src/proxy.ts (Supabase Auth Session Refresh & Guard)"]
     App["Next.js Server Actions & Route Handlers (Vercel Node.js Fluid Compute · sin1)"]
-    Schedule["Vercel Schedules (Cron 30 menit · Asia/Jakarta)"]
+    Schedule["Vercel Schedules (Pengingat 30 menit & Transaksi Rutin 06:00 WIB)"]
     Gateway["Vercel AI Gateway + AI SDK 7 (Vision Structured Output)"]
     Push["Web Push Service (VAPID)"]
-    DB["Supabase PostgreSQL (11 Tabel · RLS · Triggers · v_transactions)"]
+    DB["Supabase PostgreSQL (12 Tabel · RLS · Triggers · v_transactions)"]
     Storage["Supabase Storage (Private Bucket: receipts)"]
 
     Client --> Offline
@@ -29,15 +29,15 @@ flowchart TD
 
 ## 2. Pemisahan Lapisan Kode (Feature-Based Architecture)
 
-- **`src/app/`** — Lapisan routing tipis (*thin routing layer*): hanya berisi halaman (`page.tsx`, `layout.tsx`), metadata PWA (`manifest.ts`, `icon.tsx`), dan REST Route Handlers (`api/**/route.ts`).
-- **`src/features/<domain>/`** — Modul per fitur (`auth`, `family`, `categories`, `transactions`, `dashboard`, `status`, `settings`) yang menyatukan Server Actions (`actions.ts`), server queries ter-cache (`queries.ts`), dan komponen UI khusus fitur tersebut (`components/`).
+- **`src/app/`** — Lapisan routing tipis (*thin routing layer*): hanya berisi halaman (`page.tsx`, `layout.tsx`), metadata PWA (`manifest.ts`, `icon.png`, `apple-icon.png`), dan REST Route Handlers (`api/**/route.ts`).
+- **`src/features/<domain>/`** — Modul per fitur (`auth`, `family`, `categories`, `transactions`, `dashboard`, `status`, `budgets`, `reports`, `recurring`, `settings`) yang menyatukan Server Actions (`actions.ts`), server queries ter-cache (`queries.ts`), dan komponen UI khusus fitur tersebut (`components/`).
 - **`src/components/`** — Komponen lintas-fitur yang dipakai bersama (`layout/app-shell.tsx` dan modul `pwa/`).
 - **`src/lib/`** — Adapter infrastruktur eksternal (`supabase/`, `ai/`, `offline/`, `push/`), validasi Zod (`validators/`), dan utilitas murni (`utils/`).
 - **`src/types/`** — Definisi tipe domain TypeScript bersama.
 
 ## 3. Keamanan Database & Privasi Tingkat Kolom
 
-Seluruh 11 tabel PostgreSQL mengaktifkan **Row Level Security (RLS)** dengan fungsi helper `SECURITY DEFINER` (`is_family_member`, `is_family_admin`, `shares_family_with`) untuk menghindari rekursi kebijakan pada tabel keanggotaan.
+Seluruh 12 tabel PostgreSQL mengaktifkan **Row Level Security (RLS)** dengan fungsi helper `SECURITY DEFINER` (`is_family_member`, `is_family_admin`, `shares_family_with`) untuk menghindari rekursi kebijakan pada tabel keanggotaan.
 
 ### Privasi Transaksi "Pribadi"
 Sesuai [docs/prd.md](./prd.md), transaksi bertanda `pribadi = true` nominalnya **tetap masuk total keluarga**, tetapi `catatan`, `foto_struk_path`, dan `hasil_ai` hanya boleh terlihat oleh pembuat dan Admin:
@@ -57,3 +57,10 @@ Sesuai [docs/prd.md](./prd.md), transaksi bertanda `pribadi = true` nominalnya *
 
 - **Idempotent Offline Queue:** Saat offline atau sinyal putus, transaksi (termasuk `Blob` foto struk terkompresi) disimpan ke IndexedDB (`dexie`) dengan `client_mutation_id` (UUID v4). Saat koneksi kembali, sinkronisasi memanggil `/api/transactions/sync` yang memakai `ON CONFLICT (client_mutation_id) DO NOTHING` sehingga bebas duplikasi.
 - **Idempotent Daily Reminders:** **Vercel Schedule** (`daily-family-reminders`, setiap 30 menit, zona waktu `Asia/Jakarta`) memanggil private handler `handleSchedule` di `/api/schedules/daily-reminders`. Tabel `reminder_deliveries` dengan unique index harian menjamin setiap anggota menerima maksimal 1 pengingat terjadwal per hari.
+
+## 6. Anggaran, Ekspor/Impor & Otomatisasi Tahap 3–4
+
+- **Notifikasi Anggaran Non-Blocking (`after()`):** Setiap transaksi baru (manual, suara, scan nota, atau rutin) menjalankan pemeriksaan ambang batas **80% & 100%** anggaran kategori secara asinkron di `after()` (`src/lib/push/budget-alerts.ts`) dengan log idempoten agar tidak pernah mengirim notifikasi ganda di bulan yang sama.
+- **Server-Side Export & Import:** Ekspor laporan bulanan berjalan penuh di server (`/api/export/excel` via `exceljs` 3-sheet, `/api/export/pdf` via `pdf-lib` dengan logo resmi, `/api/export/wa-card` via `next/og` `ImageResponse` `1080×1350`). Impor `/api/import/excel` mendukung unggah `.xlsx`/`.csv`, pratinjau pemetaan kategori otomatis, dan penyimpanan massal.
+- **Parser Lokal Suara/Teks Bahasa Indonesia:** `parseQuickIndonesianText` (`src/lib/utils/quick-text-parser.ts`) mengurai ucapan/ketikan bebas (*"beli sayur 35rb"*, *"terima gaji 5 juta"*) secara instan di klien (0 ms, tanpa panggilan LLM tambahan) dengan dukungan Web Speech API `id-ID`.
+- **Transaksi Berulang Idempoten (`daily-recurring-transactions`):** **Vercel Schedule** harian (`0 6 * * *`, `Asia/Jakarta`) memanggil `/api/schedules/recurring-runner`, menghasilkan `client_mutation_id` UUID deterministik berbasis SHA-256 `(recurring_id + tanggal_berikutnya)` untuk upsert `ON CONFLICT DO NOTHING`, memajukan `tanggal_berikutnya` dengan aman (termasuk clamping akhir bulan), mengecek ambang anggaran, dan mengirim Web Push ke pemilik jadwal.

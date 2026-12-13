@@ -1,7 +1,7 @@
 {
   "name": "kanthong",
-  "version": "0.3.0",
-  "description": "Kanthong — Aplikasi keuangan keluarga mobile-first PWA dengan AI Scan Nota, Web Push, dan Offline Sync.",
+  "version": "1.0.0",
+  "description": "Kanthong — Aplikasi keuangan keluarga mobile-first PWA dengan AI Scan Nota, Web Push, Offline Sync, Laporan/Ekspor, dan Transaksi Berulang Otomatis.",
   "private": true,
   "type": "module",
   "engines": {
