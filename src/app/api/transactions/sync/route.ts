@@ -1,6 +1,7 @@
-import { NextResponse } from "next/server";
+import { NextResponse, after } from "next/server";
 import { metric } from "@vercel/functions";
 import { createClient } from "@/lib/supabase/server";
+import { checkAndNotifyBudgetThreshold } from "@/lib/push/budget-alerts";
 import { transactionSchema } from "@/lib/validators/schemas";
 
 export async function POST(request: Request) {
@@ -52,6 +53,12 @@ export async function POST(request: Request) {
   if (error) {
     metric("kanthong.offline.synced", 1, { outcome: "error" });
     return NextResponse.json({ error: error.message }, { status: 500 });
+  }
+
+  if (d.jenis === "keluar") {
+    after(() =>
+      checkAndNotifyBudgetThreshold(d.familyId, d.categoryId, d.tanggal)
+    );
   }
 
   metric("kanthong.offline.synced", 1, { outcome: "success" });

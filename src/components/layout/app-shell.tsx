@@ -10,6 +10,8 @@ import {
   Plus,
   ClipboardCheck,
   Camera,
+  PiggyBank,
+  BarChart3,
 } from "lucide-react";
 import { QuickEntrySheet } from "@/features/transactions/components/quick-entry-sheet";
 import { ScanReceiptSheet } from "@/features/transactions/components/scan-receipt-sheet";
@@ -62,14 +64,42 @@ export function AppShell({
               </div>
             </Link>
 
-            <button
-              type="button"
-              onClick={() => setScanOpen(true)}
-              className="inline-flex min-h-10 shrink-0 items-center gap-1.5 rounded-full bg-[#FEF3C7] px-3.5 py-1.5 text-xs font-extrabold text-[#92400E] ring-1 ring-[#D97706]/40 transition hover:bg-[#FDE68A] active:scale-95"
-            >
-              <Camera className="h-4 w-4 text-[#D97706]" />
-              <span>Scan Nota</span>
-            </button>
+            <div className="flex shrink-0 items-center gap-1.5">
+              <button
+                type="button"
+                onClick={() => setScanOpen(true)}
+                className="inline-flex min-h-10 items-center gap-1.5 rounded-full bg-[#FEF3C7] px-3 py-1.5 text-xs font-extrabold text-[#92400E] ring-1 ring-[#D97706]/40 transition hover:bg-[#FDE68A] active:scale-95"
+              >
+                <Camera className="h-4 w-4 text-[#D97706]" />
+                <span className="hidden xs:inline sm:inline">Scan Nota</span>
+              </button>
+
+              <Link
+                href="/transaksi"
+                title="Semua Transaksi"
+                aria-label="Semua Transaksi"
+                className={`flex h-10 w-10 items-center justify-center rounded-full border transition ${
+                  pathname.startsWith("/transaksi")
+                    ? "border-[#15803D] bg-[#DCFCE7] text-[#15803D]"
+                    : "border-[#E7E5DF] bg-[#FAFAF7] text-[#57534E] hover:text-[#1C1917]"
+                }`}
+              >
+                <ReceiptText className="h-4 w-4" />
+              </Link>
+
+              <Link
+                href="/pengaturan"
+                title="Pengaturan Keluarga"
+                aria-label="Pengaturan Keluarga"
+                className={`flex h-10 w-10 items-center justify-center rounded-full border transition ${
+                  pathname.startsWith("/pengaturan")
+                    ? "border-[#15803D] bg-[#DCFCE7] text-[#15803D]"
+                    : "border-[#E7E5DF] bg-[#FAFAF7] text-[#57534E] hover:text-[#1C1917]"
+                }`}
+              >
+                <Settings className="h-4 w-4" />
+              </Link>
+            </div>
           </div>
         </header>
 
@@ -119,27 +149,27 @@ export function AppShell({
             </button>
 
             <Link
-              href="/transaksi"
+              href="/anggaran"
               className={`flex min-w-14 flex-col items-center gap-0.5 rounded-xl px-2 py-1.5 text-[11px] font-bold transition ${
-                pathname.startsWith("/transaksi")
+                pathname.startsWith("/anggaran")
                   ? "text-[#15803D]"
                   : "text-[#57534E]"
               }`}
             >
-              <ReceiptText className="h-5 w-5" />
-              <span>Transaksi</span>
+              <PiggyBank className="h-5 w-5" />
+              <span>Anggaran</span>
             </Link>
 
             <Link
-              href="/pengaturan"
+              href="/laporan"
               className={`flex min-w-14 flex-col items-center gap-0.5 rounded-xl px-2 py-1.5 text-[11px] font-bold transition ${
-                pathname.startsWith("/pengaturan")
+                pathname.startsWith("/laporan")
                   ? "text-[#15803D]"
                   : "text-[#57534E]"
               }`}
             >
-              <Settings className="h-5 w-5" />
-              <span>Atur</span>
+              <BarChart3 className="h-5 w-5" />
+              <span>Laporan</span>
             </Link>
           </div>
         </nav>

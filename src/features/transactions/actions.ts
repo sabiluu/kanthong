@@ -1,9 +1,11 @@
 "use server";
 
 import { revalidatePath } from "next/cache";
+import { after } from "next/server";
 import { metric } from "@vercel/functions";
 import { createClient } from "@/lib/supabase/server";
 import { createAdminClient } from "@/lib/supabase/admin";
+import { checkAndNotifyBudgetThreshold } from "@/lib/push/budget-alerts";
 import {
   transactionSchema,
   updateTransactionSchema,
@@ -79,8 +81,16 @@ export async function createTransactionAction(input: {
     { outcome: "success" }
   );
 
+  if (d.jenis === "keluar") {
+    after(() =>
+      checkAndNotifyBudgetThreshold(d.familyId, d.categoryId, d.tanggal)
+    );
+  }
+
   revalidatePath("/");
   revalidatePath("/transaksi");
+  revalidatePath("/anggaran");
+  revalidatePath("/laporan");
   return { ok: true, data: { id: data.id as string } };
 }
 
@@ -131,8 +141,15 @@ export async function updateTransactionAction(input: {
   }
 
   metric("kanthong.transaction.updated", 1, { outcome: "success" });
+  if (d.jenis === "keluar") {
+    after(() =>
+      checkAndNotifyBudgetThreshold(d.familyId, d.categoryId, d.tanggal)
+    );
+  }
   revalidatePath("/");
   revalidatePath("/transaksi");
+  revalidatePath("/anggaran");
+  revalidatePath("/laporan");
   return { ok: true };
 }
 
@@ -338,8 +355,19 @@ export async function createScannedTransactionsAction(input: {
     { outcome: "success" }
   );
 
+  const uniqueCatIds = Array.from(new Set(rows.map((r) => r.category_id)));
+  after(async () => {
+    await Promise.allSettled(
+      uniqueCatIds.map((cid) =>
+        checkAndNotifyBudgetThreshold(input.familyId, cid, input.tanggal)
+      )
+    );
+  });
+
   revalidatePath("/");
   revalidatePath("/transaksi");
   revalidatePath("/status");
+  revalidatePath("/anggaran");
+  revalidatePath("/laporan");
   return { ok: true, data: { count: rows.length } };
 }

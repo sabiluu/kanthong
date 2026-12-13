@@ -1,6 +1,6 @@
 {
   "name": "kanthong",
-  "version": "0.2.0",
+  "version": "0.3.0",
   "description": "Kanthong — Aplikasi keuangan keluarga mobile-first PWA dengan AI Scan Nota, Web Push, dan Offline Sync.",
   "private": true,
   "type": "module",
@@ -41,8 +41,10 @@
     "@vercel/schedules": "^0.0.4",
     "ai": "^7.1.5",
     "dexie": "^4.4.7",
+    "exceljs": "^4.4.0",
     "lucide-react": "^1.90.0",
     "next": "^16.5.1",
+    "pdf-lib": "^1.17.1",
     "react": "^19.3.1",
     "react-dom": "^19.3.1",
     "recharts": "^3.11.3",

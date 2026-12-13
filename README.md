@@ -34,6 +34,12 @@
 - **Pengingat Harian Web Push & Vercel Schedules:** Service Worker push notification (`VAPID`) dan scheduled private function (`/api/schedules/daily-reminders`) yang idempoten.
 - **Mode Offline PWA & Install Prompt:** Pencatatan tanpa sinyal menggunakan **IndexedDB (`Dexie.js`)** (termasuk foto struk terkompresi) dengan sinkronisasi idempoten otomatis saat koneksi kembali, serta saran pasang aplikasi ke layar utama HP.
 
+### Tahap 3 — Anggaran, Laporan Bulanan, Ekspor & Impor
+- **Anggaran Bulanan (`/anggaran`):** Batas nominal per kategori dengan progress bar warna (aman/peringatan 80%/melebihi 100%), notifikasi Web Push otomatis saat menyentuh **80% & 100%**, serta salin anggaran ke bulan berikutnya.
+- **Laporan Bulanan Otomatis (`/laporan`):** Ringkasan pemasukan, pengeluaran, sisa saldo, rincian kategori & anggota, serta perbandingan otomatis dengan bulan lalu.
+- **Ekspor & Bagikan:** Ekspor **Excel (`.xlsx`)** 3-sheet terformat (`exceljs`), unduh **PDF A4** berlogo Kanthong di server (`pdf-lib`), dan **Kartu Gambar Ringkasan WhatsApp** (`1080×1350` via `ImageResponse` + Web Share API).
+- **Impor Excel Lama:** Unggah file `.xlsx`/`.csv` catatan lama (disertai template Excel siap unduh), deteksi kolom & kategori otomatis, pratinjau, lalu simpan massal.
+
 ---
 
 ## Sorotan Rekayasa (Engineering Highlights)
@@ -66,15 +72,17 @@ kanthong/
     ├── proxy.ts                    # Session refresh & proteksi rute Next.js 16
     ├── app/                        # Thin routing layer (Pages & Route Handlers)
     │   ├── (auth)/login/           # Halaman login Google & Email
-    │   ├── (app)/                  # Beranda, Status, Transaksi, Pengaturan
+    │   ├── (app)/                  # Beranda, Status, Anggaran, Laporan, Transaksi, Pengaturan
     │   ├── join/[code]/            # Landing link undangan WhatsApp
     │   ├── onboarding/             # Buat / gabung grup keluarga
-    │   └── api/                    # scan-receipt, receipts, push, sync, schedules
+    │   └── api/                    # auth, scan-receipt, receipts, push, sync, export, import, schedules
     ├── features/                   # Modul per domain (actions, queries, components)
     │   ├── auth/
+    │   ├── budgets/
     │   ├── categories/
     │   ├── dashboard/
     │   ├── family/
+    │   ├── reports/
     │   ├── settings/
     │   ├── status/
     │   └── transactions/
@@ -138,7 +146,7 @@ Buka http://localhost:3000 di browser Anda.
 
 - [x] **Tahap 1 (MVP):** Autentikasi, grup keluarga, undangan WA, 22 kategori bawaan, "+ Catat" keypad Rupiah, privasi transaksi, audit log, dashboard keluarga & pribadi, filter/pencarian.
 - [x] **Tahap 2:** AI Scan Nota Otomatis (termasuk pecah kategori), Halaman Status Hari Ini & rekap 7 hari, Web Push Notification + Vercel Schedules, Mode Offline IndexedDB + PWA Install Prompt.
-- [ ] **Tahap 3:** Anggaran bulanan per kategori (notifikasi 80% & 100%), laporan bulanan otomatis, ekspor Excel/PDF/kartu WA, impor data Excel lama.
+- [x] **Tahap 3:** Anggaran bulanan per kategori (notifikasi 80% & 100%), laporan bulanan otomatis, ekspor Excel/PDF/kartu WA, impor data Excel lama.
 - [ ] **Tahap 4:** Transaksi berulang otomatis, input cepat suara/teks bebas, integrasi bot WhatsApp Business API.
 
 ---

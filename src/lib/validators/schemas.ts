@@ -61,3 +61,14 @@ export const updateProfileSchema = z.object({
   nama: z.string().trim().min(2, "Nama minimal 2 karakter").max(60),
   noHp: z.string().trim().max(20).optional().nullable(),
 });
+
+export const budgetSchema = z.object({
+  familyId: z.string().uuid(),
+  categoryId: z.string().uuid("Pilih kategori pengeluaran."),
+  bulan: z.string().regex(/^\d{4}-\d{2}$/, "Format bulan tidak valid (YYYY-MM)."),
+  batasNominal: z
+    .number()
+    .int("Batas anggaran harus berupa Rupiah bulat.")
+    .positive("Batas anggaran harus lebih dari Rp0.")
+    .max(999_999_999_999, "Batas anggaran terlalu besar."),
+});

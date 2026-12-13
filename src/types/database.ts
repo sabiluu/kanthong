@@ -97,3 +97,14 @@ export interface DailyCheckin {
   status: "ada_transaksi" | "tidak_ada_pengeluaran";
   created_at: string;
 }
+
+export interface BudgetRow {
+  id: string;
+  family_id: string;
+  category_id: string;
+  bulan: string;
+  batas_nominal: number;
+  notified_80_at: string | null;
+  notified_100_at: string | null;
+  created_at: string;
+}
