@@ -10,7 +10,6 @@ import {
   Loader2,
   CheckCircle2,
   AlertCircle,
-  PlayCircle,
   Eye,
   EyeOff,
 } from "lucide-react";
@@ -63,26 +62,6 @@ export function LoginForm({
     }
   }
 
-  async function handleDemoLogin() {
-    setError(null);
-    setNotice(null);
-    setLoadingAction("demo");
-    try {
-      const res = await fetch("/api/auth/demo", { method: "POST" });
-      const json = (await res.json()) as { ok?: boolean; error?: string };
-      if (!res.ok || !json.ok) {
-        setError(json.error ?? "Gagal masuk ke akun demo.");
-        setLoadingAction(null);
-        return;
-      }
-      router.push(safeNext);
-      router.refresh();
-    } catch {
-      setError("Koneksi gagal saat membuka akun demo.");
-      setLoadingAction(null);
-    }
-  }
-
   async function handleLogin(e: React.FormEvent) {
     e.preventDefault();
     if (!email.trim() || password.length < 6) {
@@ -102,7 +81,7 @@ export function LoginForm({
 
       if (signInError) {
         setError(
-          "Email atau kata sandi belum cocok. Jika belum punya akun, pilih tab Daftar Baru."
+          "Email atau kata sandi belum cocok. Jika belum memiliki akun, pilih tab Daftar Baru."
         );
         setLoadingAction(null);
         return;
@@ -175,12 +154,12 @@ export function LoginForm({
       if (otpError) {
         setError(
           otpError.message.toLowerCase().includes("rate limit")
-            ? "Batas pengiriman email sementara tercapai. Gunakan tab Masuk atau Daftar Baru dengan kata sandi agar langsung bisa masuk."
+            ? "Batas pengiriman email sementara tercapai. Silakan masuk atau daftar menggunakan kata sandi."
             : otpError.message
         );
       } else {
         setNotice(
-          `Tautan masuk sekali klik sudah dikirim ke ${email.trim()}. Cek kotak masuk atau folder spam Anda.`
+          `Tautan masuk sekali klik sudah dikirim ke ${email.trim()}. Periksa kotak masuk atau folder spam Anda.`
         );
       }
     } catch {
@@ -195,17 +174,17 @@ export function LoginForm({
       <div>
         <h2 className="text-lg font-bold text-[#1C1917]">
           {mode === "register"
-            ? "Buat Akun Kanthong"
+            ? "Buat Akun Baru"
             : mode === "magic"
               ? "Masuk Tanpa Kata Sandi"
               : "Masuk ke Kanthong"}
         </h2>
         <p className="mt-0.5 text-sm text-[#57534E]">
           {mode === "register"
-            ? "Daftar instan dalam 10 detik, langsung bisa buat atau gabung grup keluarga."
+            ? "Daftar akun Anda untuk mulai membuat atau bergabung ke grup keluarga."
             : mode === "magic"
-              ? "Kami akan mengirimkan tautan masuk sekali klik ke email Anda."
-              : "Masuk dengan akun Anda atau coba akun demo keluarga langsung."}
+              ? "Kami akan mengirimkan tautan masuk sekali klik ke alamat email Anda."
+              : "Kelola pemasukan dan pengeluaran keluarga Anda di satu tempat."}
         </p>
       </div>
 
@@ -229,7 +208,7 @@ export function LoginForm({
         </div>
       )}
 
-      {/* Tombol Google OAuth — otomatis muncul jika aktif di Supabase Dashboard */}
+      {/* Tombol Google OAuth — otomatis tampil saat provider Google aktif di Supabase */}
       {googleEnabled && (
         <>
           <button
@@ -320,7 +299,7 @@ export function LoginForm({
                 required
                 value={email}
                 onChange={(e) => setEmail(e.target.value)}
-                placeholder="nama@contoh.com"
+                placeholder="nama@email.com"
                 className="min-h-12 w-full rounded-xl border border-[#E7E5DF] bg-[#FAFAF7] pr-4 pl-10 text-base text-[#1C1917] outline-none transition focus:border-[#15803D] focus:bg-white focus:ring-2 focus:ring-[#DCFCE7]"
               />
             </div>
@@ -389,7 +368,7 @@ export function LoginForm({
                 autoComplete="email"
                 value={email}
                 onChange={(e) => setEmail(e.target.value)}
-                placeholder="nama@contoh.com"
+                placeholder="nama@email.com"
                 className="min-h-12 w-full rounded-xl border border-[#E7E5DF] bg-[#FAFAF7] pr-4 pl-10 text-base text-[#1C1917] outline-none transition focus:border-[#15803D] focus:bg-white focus:ring-2 focus:ring-[#DCFCE7]"
               />
             </div>
@@ -437,7 +416,7 @@ export function LoginForm({
               <Loader2 className="h-5 w-5 animate-spin" />
             )}
             <span>
-              {mode === "register" ? "Daftar & Langsung Masuk" : "Masuk"}
+              {mode === "register" ? "Daftar & Mulai Pakai" : "Masuk"}
             </span>
           </button>
 
@@ -456,27 +435,6 @@ export function LoginForm({
           </div>
         </form>
       )}
-
-      {/* 1-Klik Akun Demo Keluarga (untuk Review Portofolio) */}
-      <div className="border-t border-[#F2F1EB] pt-4">
-        <button
-          type="button"
-          onClick={handleDemoLogin}
-          disabled={loadingAction !== null}
-          className="flex min-h-12 w-full items-center justify-center gap-2 rounded-2xl border border-[#15803D]/30 bg-[#DCFCE7]/50 px-4 py-3 text-sm font-bold text-[#15803D] transition hover:bg-[#DCFCE7] active:scale-[0.99] disabled:opacity-60"
-        >
-          {loadingAction === "demo" ? (
-            <Loader2 className="h-4 w-4 animate-spin" />
-          ) : (
-            <PlayCircle className="h-4 w-4" />
-          )}
-          <span>Coba Akun Demo Keluarga (Tanpa Daftar)</span>
-        </button>
-        <p className="mt-1.5 text-center text-[11px] text-[#57534E]">
-          Langsung masuk ke sandbox <strong>Keluarga Budi Santoso</strong>{" "}
-          dengan data transaksi &amp; grafik siap pakai.
-        </p>
-      </div>
     </div>
   );
 }

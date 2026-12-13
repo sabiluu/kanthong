@@ -11,7 +11,7 @@
 
 **Kanthong** (*bahasa Jawa: kantong/dompet*) adalah aplikasi web mobile-first **PWA** untuk mencatat pemasukan dan pengeluaran seluruh anggota keluarga di satu tempat — dilengkapi **AI Scan Nota Otomatis**, **Status Kepatuhan Harian + Web Push**, dan **Mode Offline IndexedDB**.
 
-🔗 **Live Demo:** https://kanthong.vercel.app *(tersedia tombol **1-Klik Akun Demo Keluarga** tanpa perlu daftar)*  
+🔗 **Live App:** https://kanthong.vercel.app  
 📄 **Dokumen Produk:** [docs/prd.md](./docs/prd.md) · **Arsitektur Teknis:** [docs/architecture.md](./docs/architecture.md)
 
 ---
