@@ -20,6 +20,7 @@ import {
   OfflineSyncProvider,
 } from "@/components/pwa/offline-sync-provider";
 import { InstallPrompt } from "@/components/pwa/install-prompt";
+import { KanthongIcon } from "@/components/brand/kanthong-logo";
 import type { Category, Family, Profile } from "@/types/database";
 
 interface AppShellProps {
@@ -48,12 +49,7 @@ export function AppShell({
         <header className="sticky top-0 z-30 border-b border-[#E7E5DF] bg-white/95 backdrop-blur-sm">
           <div className="mx-auto flex max-w-2xl items-center justify-between gap-2 px-4 py-3">
             <Link href="/" className="flex min-w-0 items-center gap-2.5">
-              {/* eslint-disable-next-line @next/next/no-img-element */}
-              <img
-                src="/brand/kanthong-icon.png"
-                alt="Logo Kanthong"
-                className="h-10 w-10 shrink-0 rounded-2xl shadow-2xs"
-              />
+              <KanthongIcon className="h-10 w-10 shrink-0 rounded-2xl shadow-2xs" />
               <div className="min-w-0">
                 <p className="truncate text-sm font-extrabold text-[#1C1917]">
                   {family.nama_keluarga}

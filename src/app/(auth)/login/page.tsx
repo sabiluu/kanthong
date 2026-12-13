@@ -1,4 +1,5 @@
 import { LoginForm } from "@/features/auth/components/login-form";
+import { KanthongLogo } from "@/components/brand/kanthong-logo";
 
 async function isGoogleProviderEnabled(): Promise<boolean> {
   const url = process.env.NEXT_PUBLIC_SUPABASE_URL;
@@ -37,12 +38,7 @@ export default async function LoginPage({
     <main className="flex min-h-dvh flex-col items-center justify-center bg-[#FAFAF7] px-4 py-8">
       <div className="w-full max-w-md space-y-6">
         <div className="flex flex-col items-center text-center">
-          {/* eslint-disable-next-line @next/next/no-img-element */}
-          <img
-            src="/brand/kanthong-logo.png"
-            alt="Kanthong — Satu catatan uang untuk seluruh keluarga."
-            className="h-24 w-auto max-w-[300px] object-contain"
-          />
+          <KanthongLogo size="lg" />
           <h1 className="sr-only">
             Kanthong — Satu catatan uang untuk seluruh keluarga.
           </h1>

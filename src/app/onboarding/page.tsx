@@ -3,6 +3,7 @@ import { LogOut } from "lucide-react";
 import { getActiveFamilyContext } from "@/features/family/queries";
 import { OnboardingCards } from "@/features/family/components/onboarding-cards";
 import { signOutAction } from "@/features/family/actions";
+import { KanthongIcon } from "@/components/brand/kanthong-logo";
 
 export default async function OnboardingPage() {
   const ctx = await getActiveFamilyContext();
@@ -14,13 +15,8 @@ export default async function OnboardingPage() {
       <div className="w-full max-w-md space-y-6">
         <div className="flex items-center justify-between">
           <div className="flex items-center gap-2.5">
-            {/* eslint-disable-next-line @next/next/no-img-element */}
-            <img
-              src="/brand/kanthong-icon.png"
-              alt="Logo Kanthong"
-              className="h-10 w-10 rounded-2xl shadow-2xs"
-            />
-            <span className="text-lg font-extrabold text-[#104C2E]">
+            <KanthongIcon className="h-10 w-10 rounded-2xl shadow-2xs" />
+            <span className="text-lg font-extrabold tracking-tight text-[#104C2E]">
               Kanthong
             </span>
           </div>

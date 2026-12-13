@@ -2,6 +2,7 @@ import Link from "next/link";
 import { AlertCircle } from "lucide-react";
 import { createClient } from "@/lib/supabase/server";
 import { JoinFamilyCard } from "@/features/family/components/join-family-card";
+import { KanthongLogo } from "@/components/brand/kanthong-logo";
 
 export default async function JoinFamilyPage({
   params,
@@ -42,12 +43,7 @@ export default async function JoinFamilyPage({
     <main className="flex min-h-dvh flex-col items-center justify-center bg-[#FAFAF7] px-4 py-8">
       <div className="w-full max-w-md space-y-6">
         <div className="flex justify-center">
-          {/* eslint-disable-next-line @next/next/no-img-element */}
-          <img
-            src="/brand/kanthong-logo.png"
-            alt="Kanthong — Satu catatan uang untuk seluruh keluarga."
-            className="h-20 w-auto max-w-[260px] object-contain"
-          />
+          <KanthongLogo size="md" />
         </div>
 
         {!preview ? (
